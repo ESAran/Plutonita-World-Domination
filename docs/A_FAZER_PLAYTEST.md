@@ -46,15 +46,17 @@ Exemplo de tabela (valores ilustrativos do relato, não cálculo real do save):
 | [2] Máquinas de venda | 1 · ◆◇◇◇ | 3 | R$ 822 | R$ 384 | R$ 1.152 |
 | [3] Fábricas | 1 · ◆◇◇◇ | 2 | R$ 3.899 | R$ 1.680 | R$ 3.360 |
 
-## 2. Mapa — aprovado, a implementar
+## 2. Mapa — implementado e aprovado
 
-- [ ] Ampliar o mapa e detalhar contornos e pontos, incluindo Groenlândia,
+Implementação aprovada após a revisão das prévias de 80 e 44 colunas.
+
+- [x] Ampliar o mapa e detalhar contornos e pontos, incluindo Groenlândia,
   região ártica e Antártida.
-- [ ] Diferenciar mercados fechados, presença e domínio completo por cores e símbolos.
-- [ ] Manter tela própria, legenda e informações por região.
-- [ ] Incluir os polos como geografia visual, sem criar mercados novos nesta revisão.
-- [ ] Integrar a Groenlândia à América do Norte; preservar os seis mercados atuais.
-- [ ] Preparar versões para terminais largos e estreitos e verificar a leitura.
+- [x] Diferenciar mercados fechados, presença e domínio completo por cores e símbolos.
+- [x] Manter tela própria, legenda e informações por região.
+- [x] Incluir os polos como geografia visual, sem criar mercados novos nesta revisão.
+- [x] Integrar a Groenlândia à América do Norte; preservar os seis mercados atuais.
+- [x] Preparar versões para terminais largos e estreitos e verificar a leitura.
 
 ## 3. Jornal sem repetição e com preparação narrativa
 
@@ -299,7 +301,7 @@ futuros; mudanças posteriores de renda não recalculam o valor contratado.
 - Elimar: funcionário do mês em sete países, sem dica sobre fotos; promoção para
   CEO e retorno sete anos depois. Famílias aparecem apenas no desfecho.
 - Prévias em `reports/revisao_playtest/`: painel largo/estreito e jornal.
-- A implementar após o próximo comando: mapa, dívida, tribunal, Plutopia Brasileira,
+- A implementar após o próximo comando: dívida, tribunal, Plutopia Brasileira,
   presidência/final de Elimar, Receita, reta final e novos encerramentos.
 - Filial e gravidez: preservar a instrução do usuário e esclarecer os detalhes
   pendentes da seção 6 na retomada.

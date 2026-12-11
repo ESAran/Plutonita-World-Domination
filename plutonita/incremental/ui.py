@@ -1,5 +1,6 @@
 """Interface de terminal: investir no painel, consultar mapa, decidir no jornal."""
 import secrets
+from itertools import groupby
 from pathlib import Path
 
 from rich import box
@@ -81,50 +82,127 @@ def dashboard(console, game, notice=""):
     console.print("[Enter] Encerrar o ano     [Q] Salvar e sair", style="bright_green")
 
 
-WORLD = (
-    "       NNNNNNNN              EEEE  AAAAAAAAA",
-    "   NNNNNNNNNNN              EEEEEAAAAAAAAAAAA",
-    "    NNNNNNNNN                EEE AAAAAAAAAAAA",
-    "      NNNNN                  FFFFF AAAAAAAA",
-    "        LL                  FFFFFFF  AAAA",
-    "         LLLL                FFFFF    AA",
-    "          LBBBB              FFFF",
-    "          LBBBBB              FF        AAA",
-    "           LBBB                        AAAA",
-    "            LL",
-    "             L",
+# Each cell of the map is land in a market, a numbered marker, or polar ice.
+WORLD_WIDE = (
+    "                  ~~~       ~~                     ~     ~~~        ~",
+    "        NN     NNN  NNN    NNNNNN            ~       ~~      ~~       ~~",
+    "    NNNNNN NNNN NNNNNN    NNNGNNN    N      E      A  AAAAAAAAAAA   AAAAAA",
+    "NNNNNNNNNNNNNNNNNNNNNNNN  NNNNNN        E    EEE  AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    " NNNNNNNNNNNNNNNNNNNNNN   NNNN         EE  EEEEEEAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "      NNNNNNNNNNNNNNNNNN   NN         E   EEEE4EAAAAAAAAAAAAAAAAAAAAAAAAA   A",
+    "       NNNNNNNNN3NNNNNN                EEEEEEEEEEEEFAAAAAAAAAAAAAAAAAAAAAAA",
+    "         NNNNNNNNNNNNNN                EEEEEEEEEEFFFAAAAAAAAAAAAA5AAAAAAAAAAA",
+    "          NNNNNNNNN NN NN                FFFFF EEFFFFFFFFAAAAAAAAAAAAAAAAAAA",
+    "            NNNNNN   NN  N              FFFFFFFFFFFFF  FF AAAAAAAAAAAAAAAA",
+    "               NNNN  N                 FFFFFFFFFFF6FF F  FF  AAAA  AAAA    A",
+    "                  LLLLLLLL            FFFFFFFFFFFFFFF  FF    AA    AAA   AA",
+    "                 LLLLLB BBBBBB         FFFFFFFFFFFFFFFF       A     AAA   A",
+    "                 LLLLLBBBBBBBBBB          FFFFFFFFFFFF             AA AA   A",
+    "                  LLLLLLBBB1BBBB            FFFFFFFFFF   F         AAAA  AAAA",
+    "                   LLLLLLBBBBB               FFFFFFFF   FF           AA   AA",
+    "                   LLLLLLLLL                 FFFFFF     F         AAAAAAA A",
+    "                    LLL2LLLL                   FFF              AAAAAAAAAAA  A",
+    "                    LLLLLL                                      AAAAAAAAAAA A",
+    "                     LLLL                                        AAAAAAAA  AA",
+    "                     LLL                                             AAA",
+    "              ~~~~       ~~~~~~~~           ~~~~~~~~~~~~        ~~~~~~",
+    "          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "                ~~~~~~~~~~~~~~~  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 )
-MAP_KEYS = {"N": "na", "E": "eu", "A": "asia", "F": "africa", "L": "latam", "B": "br"}
+WORLD_COMPACT = (
+    "          ~~     ~           ~~     ~~",
+    "  NN  NNNNN   NNGNN    E     AAAAAAAAAAA",
+    "NNNNNNNNNNNNN NNNN    E  EEAAAAAAAAAAAAAAA",
+    "   NNNN3NNNNNN NN      EEE4EEAAAAAAAAAAAAAA",
+    "    NNNNNNNNN         EEEEEEFFAAAAA5AAAAAAA",
+    "      NNNNNN N         FFFFFEEFAAAAAAAAAAA",
+    "        NNN NN        FFF6FFFFFF AAAA AAAAA",
+    "          LLLLLL      FFFFFFFFF   AA  AA",
+    "         LLLLBBBBB     FFFFFFFF   A  AAA",
+    "         LLLLBBB1BB      FFFFF  F   AA  AA",
+    "          LLLLBBBB       FFFF   F   A  AA",
+    "          LL2LLLL         FF        AAAAAA",
+    "           LLLL                   AAAAAAA A",
+    "           LLL                      AAAAA A",
+    "     ~~~~    ~~~~~~   ~~~~~~~~~   ~~~~~",
+    "   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+)
+MAP_KEYS = {"B": "br", "L": "latam", "N": "na", "E": "eu", "A": "asia", "F": "africa"}
+MAP_WIDTH = max(map(len, WORLD_WIDE))
+COMPACT_MAP_WIDTH = max(map(len, WORLD_COMPACT))
+
+
+def market_symbol(key, markets):
+    if key not in markets:
+        return ".", "bright_black"
+    if markets[key] >= 100:
+        return "#", "bright_green"
+    return "+", "bright_magenta"
+
+
+def draw_world(console, rows, symbols):
+    markers = {str(index): key for index, key in enumerate(MARKETS, 1)}
+    markers["G"] = "na"  # Greenland follows the North American market.
+    cells = {" ": (" ", ""), "~": ("~", "cyan")}
+    cells.update({letter: symbols[key] for letter, key in MAP_KEYS.items()})
+    cells.update({marker: (marker, f"bold {symbols[key][1]}") for marker, key in markers.items()})
+
+    for row in rows:
+        line = Text()
+        for cell, group in groupby(row):
+            symbol, style = cells[cell]
+            line.append(symbol * sum(1 for _ in group), style=style)
+        console.print(line)
+
+    legend = Text()
+    legend.append("#", style="bright_green")
+    legend.append(" domínio completo   ")
+    legend.append("+", style="bright_magenta")
+    legend.append(" presença   ")
+    legend.append(".", style="bright_black")
+    legend.append(" fechado")
+    console.print(legend)
+    console.print("G Groenlândia · América do Norte")
+    console.print(Text.assemble(("~", "cyan"), " Ártico e Antártida"))
 
 
 def map_screen(console, game):
     s = game.state
+    wide = console.width >= MAP_WIDTH
+    symbols = {key: market_symbol(key, s.markets) for key in MARKETS}
+
     console.print("SEU IMPÉRIO — MAPA DO MUNDO", style="bold bright_green")
-    console.print(f"Domínio mundial: {game.world_share():.1f}%  |  Caixa: {money(s.cash)}")
-    for row in WORLD:
-        line = Text()
-        for char in row:
-            if char not in MAP_KEYS:
-                line.append(char)
-                continue
-            key = MAP_KEYS[char]
-            progress = s.markets.get(key, 0)
-            color = "bright_green" if progress >= 100 else "magenta" if progress else "bright_black"
-            line.append("#" if progress >= 100 else "+" if progress else ".", style=color)
-        console.print(line)
-    console.print("# consolidado   + presença   . ainda não entrou", style="dim")
+    separator = "  |  " if wide else "\n"
+    console.print(f"Domínio mundial: {game.world_share():.1f}%{separator}Caixa: {money(s.cash)}")
+    console.print()
+    if console.width >= COMPACT_MAP_WIDTH:
+        draw_world(console, WORLD_WIDE if wide else WORLD_COMPACT, symbols)
+    else:
+        console.print("Amplie o terminal para ver o mapa.", style="dim")
+
+    console.print("\nMERCADOS", style="bold")
     if s.flags.get("walking"):
         note = "filial da fábrica ambulante; bônus em pesos ativo" if s.flags.get("peso_income") else "rota aberta pela fábrica ambulante"
         console.print("Uruguai: " + note + ".", style="magenta")
     for index, (key, market) in enumerate(MARKETS.items(), 1):
-        if key in s.markets:
+        symbol, style = symbols[key]
+        opened = key in s.markets
+        number = f" {index} " if opened else f"[{index}]"
+        label = Text.assemble(f"{number} ", (symbol, style), f" {market.name}")
+        region_separator = " · " if wide else "\n      "
+        if opened:
             progress = s.markets[key]
-            console.print(f"   {market.name}: {bar(progress)} {progress:.1f}% "
-                          f"(+{game.market_growth(key):.1f} pontos/ano)")
+            width = 12 if wide else 8
+            label.append(f"{region_separator}{bar(progress, width)} {progress:.1f}% "
+                         f"(+{game.market_growth(key):.1f} pontos/ano)")
         else:
+            label.append(f" · {money(market.cost)}")
             reason = game.market_reason(key)
-            console.print(f"[{index}] {market.name} · {money(market.cost)}" + (f" · {reason}" if reason else ""),
-                          style="dim" if reason else None)
+            if reason:
+                label.append(f"{region_separator}{reason}", style="dim")
+        console.print(label)
+
     console.print("\nToda região aberta cresce automaticamente; domínio consolidado não regride.", style="dim")
     console.print("Entrada: +8 pontos no bônus de renda. Consolidação: +12 pontos.", style="dim")
     if s.turn >= 10:
